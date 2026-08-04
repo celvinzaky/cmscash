@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>CMScash - Kasir Digital</title>
+<meta name="description" content="Aplikasi Kasir PWA - Kasir, Inventory, Analytics & HR dalam satu aplikasi">
+<meta name="theme-color" content="#0A192F">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CMScash">
+
+<link rel="stylesheet" href="styles.css">
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<!-- jsPDF + html2canvas -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+
+<!-- ============================== AUTH SCREEN ============================== -->
+<div id="screen-auth" class="auth-screen">
+  <div class="auth-card">
+    <div class="auth-brandmark">
+      <div class="auth-logo"><i data-lucide="wallet"></i></div>
+      <h1>CMS<span>cash</span></h1>
+      <p class="auth-tagline">Kasir digital untuk bisnis Anda</p>
+    </div>
+
+    <!-- Register Form -->
+    <form id="form-register" class="auth-form">
+      <h2>Daftar Brand Baru</h2>
+      <label class="field">
+        <span>Nama Brand / Perusahaan</span>
+        <input type="text" id="reg-brand" placeholder="cth. Toko Berkah Jaya" required>
+      </label>
+      <label class="field">
+        <span>Email</span>
+        <input type="email" id="reg-email" placeholder="nama@email.com" required>
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input type="password" id="reg-password" placeholder="Minimal 6 karakter" minlength="6" required>
+      </label>
+      <div id="reg-error" class="form-error" hidden></div>
+      <button type="submit" class="btn btn-primary btn-block">Daftar & Mulai</button>
+      <p class="auth-switch">Sudah punya akun? <a href="#" id="link-to-login">Masuk di sini</a></p>
+    </form>
+
+    <!-- Login Form -->
+    <form id="form-login" class="auth-form" hidden>
+      <h2>Masuk ke Akun</h2>
+      <label class="field">
+        <span>Email</span>
+        <input type="email" id="login-email" placeholder="nama@email.com" required>
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input type="password" id="login-password" placeholder="Password" required>
+      </label>
+      <div id="login-error" class="form-error" hidden></div>
+      <button type="submit" class="btn btn-primary btn-block">Masuk</button>
+      <p class="auth-switch">Belum punya akun? <a href="#" id="link-to-register">Daftar di sini</a></p>
+    </form>
+  </div>
+</div>
+
+<!-- ============================== MAIN APP ============================== -->
+<div id="app" class="app" hidden>
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="brand-badge" id="brand-badge">C</div>
+      <div class="brand-info">
+        <strong id="header-brand-name">Brand</strong>
+        <span class="sync-indicator" id="sync-indicator">
+          <i data-lucide="cloud" class="icon-sm"></i>
+          <span id="sync-text">Tersinkron</span>
+        </span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btn-logout" title="Keluar">
+        <i data-lucide="log-out"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="app-main" id="app-main">
+
+    <!-- =================== TAB: KASIR (POS) =================== -->
+    <section class="tab-view" id="tab-kasir">
+      <div class="pos-layout">
+        <div class="pos-catalog">
+          <div class="search-bar">
+            <i data-lucide="search" class="icon-sm"></i>
+            <input type="text" id="pos-search" placeholder="Cari produk...">
+          </div>
+          <div class="category-chips" id="pos-category-chips"></div>
+          <div class="product-grid" id="pos-product-grid">
+            <!-- product cards injected -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating cart button (mobile) -->
+      <button class="cart-fab" id="btn-open-cart">
+        <i data-lucide="shopping-cart"></i>
+        <span class="cart-fab-count" id="cart-fab-count">0</span>
+      </button>
+    </section>
+
+    <!-- =================== TAB: INVENTORY & ANALYTICS =================== -->
+    <section class="tab-view" id="tab-inventory" hidden>
+      <div class="section-tabs">
+        <button class="section-tab-btn active" data-subtab="produk">Produk</button>
+        <button class="section-tab-btn" data-subtab="analitik">Analitik</button>
+      </div>
+
+      <!-- Sub-tab: Produk -->
+      <div class="subtab-view" id="subtab-produk">
+        <div class="panel-toolbar">
+          <h2>Daftar Produk</h2>
+          <button class="btn btn-primary btn-sm" id="btn-add-product">
+            <i data-lucide="plus" class="icon-sm"></i> Produk Baru
+          </button>
+        </div>
+        <div class="product-table-wrap">
+          <table class="data-table" id="product-table">
+            <thead>
+              <tr>
+                <th></th><th>Nama</th><th>Kategori</th><th>Harga</th><th>Stok</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="product-table-body"></tbody>
+          </table>
+          <div class="empty-state" id="product-empty" hidden>
+            <i data-lucide="package"></i>
+            <p>Belum ada produk. Tambahkan produk pertama Anda.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-tab: Analitik -->
+      <div class="subtab-view" id="subtab-analitik" hidden>
+        <div class="panel-toolbar">
+          <h2>Grafik Penjualan</h2>
+          <button class="btn btn-outline btn-sm" id="btn-export-report">
+            <i data-lucide="file-down" class="icon-sm"></i> Export PDF
+          </button>
+        </div>
+        <div class="filter-row">
+          <button class="filter-chip active" data-range="day">Harian</button>
+          <button class="filter-chip" data-range="month">Bulanan</button>
+          <button class="filter-chip" data-range="year">Tahunan</button>
+        </div>
+        <div class="stat-cards">
+          <div class="stat-card">
+            <span class="stat-label">Total Penjualan</span>
+            <strong class="stat-value" id="stat-total-sales">Rp 0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Jumlah Transaksi</span>
+            <strong class="stat-value" id="stat-total-trx">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Rata-rata / Transaksi</span>
+            <strong class="stat-value" id="stat-avg-trx">Rp 0</strong>
+          </div>
+        </div>
+        <div class="chart-card" id="report-chart-area">
+          <canvas id="sales-chart" height="220"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== TAB: HR =================== -->
+    <section class="tab-view" id="tab-hr" hidden>
+      <div class="section-tabs">
+        <button class="section-tab-btn active" data-subtab="karyawan">Karyawan</button>
+        <button class="section-tab-btn" data-subtab="absensi">Absensi</button>
+      </div>
+
+      <!-- Sub-tab: Karyawan -->
+      <div class="subtab-view" id="subtab-karyawan">
+        <div class="panel-toolbar">
+          <h2>Data Karyawan</h2>
+          <button class="btn btn-primary btn-sm" id="btn-add-employee">
+            <i data-lucide="user-plus" class="icon-sm"></i> Karyawan Baru
+          </button>
+        </div>
+        <div class="employee-list" id="employee-list"></div>
+        <div class="empty-state" id="employee-empty" hidden>
+          <i data-lucide="users"></i>
+          <p>Belum ada data karyawan.</p>
+        </div>
+      </div>
+
+      <!-- Sub-tab: Absensi -->
+      <div class="subtab-view" id="subtab-absensi" hidden>
+        <div class="panel-toolbar">
+          <h2>Absensi Bulanan</h2>
+          <input type="month" id="attendance-month" class="month-input">
+        </div>
+        <div class="attendance-list" id="attendance-list"></div>
+        <div class="empty-state" id="attendance-empty" hidden>
+          <i data-lucide="calendar-check"></i>
+          <p>Belum ada karyawan untuk diabsen.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="kasir">
+      <i data-lucide="shopping-bag"></i>
+      <span>Kasir</span>
+    </button>
+    <button class="nav-btn" data-tab="inventory">
+      <i data-lucide="bar-chart-3"></i>
+      <span>Inventory</span>
+    </button>
+    <button class="nav-btn" data-tab="hr">
+      <i data-lucide="users"></i>
+      <span>HR</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ============================== CART DRAWER ============================== -->
+<div class="drawer-overlay" id="cart-overlay" hidden></div>
+<div class="drawer" id="cart-drawer">
+  <div class="drawer-header">
+    <h2><i data-lucide="shopping-cart" class="icon-sm"></i> Keranjang</h2>
+    <button class="icon-btn" id="btn-close-cart"><i data-lucide="x"></i></button>
+  </div>
+  <div class="drawer-body">
+    <div class="cart-items" id="cart-items"></div>
+    <div class="empty-state" id="cart-empty">
+      <i data-lucide="shopping-cart"></i>
+      <p>Keranjang masih kosong</p>
+    </div>
+
+    <div class="promo-row">
+      <input type="text" id="promo-input" placeholder="Kode promo (opsional)">
+      <button class="btn btn-outline btn-sm" id="btn-apply-promo">Pakai</button>
+    </div>
+    <div class="promo-applied" id="promo-applied" hidden>
+      <span id="promo-applied-text"></span>
+      <button id="btn-remove-promo"><i data-lucide="x" class="icon-sm"></i></button>
+    </div>
+  </div>
+  <div class="drawer-footer">
+    <div class="summary-row"><span>Subtotal</span><strong id="cart-subtotal">Rp 0</strong></div>
+    <div class="summary-row" id="cart-discount-row" hidden><span>Diskon</span><strong id="cart-discount">- Rp 0</strong></div>
+    <div class="summary-row total"><span>Total</span><strong id="cart-total">Rp 0</strong></div>
+    <button class="btn btn-primary btn-block btn-lg" id="btn-checkout" disabled>Bayar Sekarang</button>
+  </div>
+</div>
+
+<!-- ============================== MODAL: PRODUCT FORM ============================== -->
+<div class="modal-overlay" id="modal-product" hidden>
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 id="product-modal-title">Produk Baru</h2>
+      <button class="icon-btn" data-close-modal="modal-product"><i data-lucide="x"></i></button>
+    </div>
+    <form id="form-product" class="modal-body">
+      <input type="hidden" id="product-id">
+      <div class="photo-upload">
+        <label for="product-photo-input" class="photo-preview" id="product-photo-preview">
+          <i data-lucide="image-plus"></i>
+        </label>
+        <input type="file" id="product-photo-input" accept="image/*" hidden>
+        <span class="photo-hint">Ketuk untuk unggah foto (opsional)</span>
+      </div>
+      <label class="field">
+        <span>Nama Produk</span>
+        <input type="text" id="product-name" required>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>Harga Jual</span>
+          <input type="number" id="product-price" min="0" required>
+        </label>
+        <label class="field">
+          <span>Stok</span>
+          <input type="number" id="product-stock" min="0" required>
+        </label>
+      </div>
+      <label class="field">
+        <span>Kategori</span>
+        <input type="text" id="product-category" placeholder="cth. Minuman, Makanan" required>
+      </label>
+      <button type="submit" class="btn btn-primary btn-block">Simpan Produk</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============================== MODAL: PAYMENT ============================== -->
+<div class="modal-overlay" id="modal-payment" hidden>
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>Metode Pembayaran</h2>
+      <button class="icon-btn" data-close-modal="modal-payment"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <p class="payment-total-label">Total Bayar</p>
+      <p class="payment-total-value" id="payment-total-value">Rp 0</p>
+      <div class="payment-methods">
+        <label class="payment-option">
+          <input type="radio" name="payment-method" value="Cash" checked>
+          <i data-lucide="banknote"></i><span>Cash</span>
+        </label>
+        <label class="payment-option">
+          <input type="radio" name="payment-method" value="QRIS">
+          <i data-lucide="qr-code"></i><span>QRIS</span>
+        </label>
+        <label class="payment-option">
+          <input type="radio" name="payment-method" value="Transfer Bank/ATM">
+          <i data-lucide="landmark"></i><span>Transfer Bank/ATM</span>
+        </label>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" id="btn-confirm-payment">Konfirmasi & Cetak Struk</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== MODAL: RECEIPT ============================== -->
+<div class="modal-overlay" id="modal-receipt" hidden>
+  <div class="modal-card modal-card-receipt">
+    <div class="modal-header">
+      <h2>Struk Belanja</h2>
+      <button class="icon-btn" data-close-modal="modal-receipt"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="receipt" id="receipt-content">
+        <!-- injected via JS -->
+      </div>
+      <div class="receipt-actions">
+        <button class="btn btn-outline btn-block" id="btn-print-receipt">
+          <i data-lucide="printer" class="icon-sm"></i> Cetak
+        </button>
+        <button class="btn btn-primary btn-block" id="btn-download-receipt">
+          <i data-lucide="download" class="icon-sm"></i> Download PDF
+        </button>
+      </div>
+      <button class="btn btn-ghost btn-block" id="btn-new-transaction">Transaksi Baru</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== MODAL: EMPLOYEE FORM ============================== -->
+<div class="modal-overlay" id="modal-employee" hidden>
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 id="employee-modal-title">Karyawan Baru</h2>
+      <button class="icon-btn" data-close-modal="modal-employee"><i data-lucide="x"></i></button>
+    </div>
+    <form id="form-employee" class="modal-body">
+      <input type="hidden" id="employee-id">
+      <label class="field">
+        <span>Nama Lengkap</span>
+        <input type="text" id="employee-name" required>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>Umur</span>
+          <input type="number" id="employee-age" min="15" max="80" required>
+        </label>
+        <label class="field">
+          <span>Tanggal Lahir</span>
+          <input type="date" id="employee-dob" required>
+        </label>
+      </div>
+      <label class="field">
+        <span>Pendidikan Terakhir</span>
+        <select id="employee-education" required>
+          <option value="">Pilih...</option>
+          <option>SD</option>
+          <option>SMP</option>
+          <option>SMA/SMK</option>
+          <option>D3</option>
+          <option>S1</option>
+          <option>S2</option>
+          <option>S3</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Alamat</span>
+        <textarea id="employee-address" rows="2" required></textarea>
+      </label>
+      <label class="field">
+        <span>Role / Jabatan</span>
+        <select id="employee-role" required>
+          <option value="">Pilih...</option>
+          <option>Kasir</option>
+          <option>Sub-Kasir / Inventory</option>
+          <option>HR</option>
+          <option>Manajer</option>
+          <option>Staff Gudang</option>
+          <option>Lainnya</option>
+        </select>
+      </label>
+      <button type="submit" class="btn btn-primary btn-block">Simpan Karyawan</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============================== TOAST ============================== -->
+<div class="toast" id="toast" hidden></div>
+
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
