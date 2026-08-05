@@ -13,12 +13,7 @@ const APP_SHELL = [
   './app.js',
   './db.js',
   './manifest.json',
-  './icons/icon-72.png',
-  './icons/icon-96.png',
-  './icons/icon-128.png',
-  './icons/icon-192.png',
-  './icons/icon-384.png',
-  './icons/icon-512.png',
+  './icon/Logo.png',
 ];
 
 // Aset CDN eksternal (Chart.js, jsPDF, html2canvas, Lucide) turut di-cache
