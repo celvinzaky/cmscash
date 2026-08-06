@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "id.cmscash.app",
+        "sha256_cert_fingerprints": ["EF:FE:D5:17:47:3A:55:26:44:66:61:B1:FF:1B:4D:B1:37:72:1E:9C:38:8F:4F:1E:3F:F2:72:4D:F0:7A:1C:0E"]
+      }
+    }]
