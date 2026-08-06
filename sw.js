@@ -25,6 +25,14 @@ const CDN_ASSETS = [
   'https://unpkg.com/lucide@latest/dist/umd/lucide.min.js',
 ];
 
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js")
+            .then(reg => console.log("SW registered", reg))
+            .catch(err => console.error(err));
+    });
+}
+
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
